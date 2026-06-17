@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthLog</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --accent: #4ade80;
+    --accent2: #60a5fa;
+    --accent3: #f472b6;
+    --accent4: #fb923c;
+    --text: #f0f0f0;
+    --muted: #6b7280;
+    --border: #2d3148;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    max-width: 420px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--accent); }
+  .date-badge {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    padding: 5px 10px;
+    border-radius: 20px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Sections */
+  .section { display: none; padding: 0 20px; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .card-icon { font-size: 18px; }
+
+  /* Big number */
+  .big-number {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+  .big-unit { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+  /* Progress bar */
+  .progress-bar {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  /* Form */
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    cursor: pointer;
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-green { background: var(--accent); color: #000; }
+  .btn-blue { background: var(--accent2); color: #000; }
+  .btn-pink { background: var(--accent3); color: #000; }
+  .btn-orange { background: var(--accent4); color: #000; }
+
+  /* Log list */
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-name { font-size: 14px; }
+  .log-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .log-value { font-size: 14px; font-weight: 600; }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; }
+  .stat-unit { font-size: 12px; color: var(--muted); }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0 20px;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 16px;
+    border-radius: 12px;
+    transition: background 0.2s;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 22px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: var(--accent);
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.3s ease;
+    z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #2d1f00;
+    color: var(--accent4);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px 0;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Health<span>Log</span></h1>
+  <div class="date-badge" id="todayDate"></div>
+</div>
+
+<div class="toast" id="toast">記録しました！</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="showPage('home', this)">
+    <span class="nav-icon">🏠</span>今日
+  </button>
+  <button class="nav-item" onclick="showPage('exercise', this)">
+    <span class="nav-icon">🏃</span>運動
+  </button>
+  <button class="nav-item" onclick="showPage('meal', this)">
+    <span class="nav-icon">🍽️</span>食事
+  </button>
+  <button class="nav-item" onclick="showPage('body', this)">
+    <span class="nav-icon">⚖️</span>体重
+  </button>
+  <button class="nav-item" onclick="showPage('sleep', this)">
+    <span class="nav-icon">😴</span>睡眠
+  </button>
+</nav>
+
+<!-- HOME -->
+<div class="section active" id="page-home">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">🏃 運動</div>
+      <div class="stat-value" id="home-exercise">0</div>
+      <div class="stat-unit">回 今日</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🍽️ カロリー</div>
+      <div class="stat-value" id="home-cal">0</div>
+      <div class="stat-unit">kcal 摂取</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">⚖️ 体重</div>
+      <div class="stat-value" id="home-weight">--</div>
+      <div class="stat-unit">kg</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">😴 睡眠</div>
+      <div class="stat-value" id="home-sleep">--</div>
+      <div class="stat-unit">時間</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">今日の歩数</span>
+      <span class="card-icon">👣</span>
+    </div>
+    <div>
+      <span class="big-number" id="steps-display">0</span>
+      <span class="big-unit">歩</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="steps-progress" style="width:0%; background: var(--accent)"></div>
+    </div>
+    <div style="font-size:12px; color:var(--muted); margin-top:6px;">目標: 10,000歩</div>
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <input class="form-input" id="steps-input" type="number" placeholder="歩数を入力" style="flex:1">
+      <button class="btn btn-green" style="width:auto; padding:12px 16px;" onclick="saveSteps()">保存</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">連続記録</span>
+      <span class="streak-badge">🔥 3日連続</span>
+    </div>
+    <div style="font-size:13px; color:var(--muted);">毎日記録を続けましょう！</div>
+  </div>
+</div>
+
+<!-- EXERCISE -->
+<div class="section" id="page-exercise">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">運動を記録</span>
+      <span class="card-icon">🏋️</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">種目</label>
+      <select class="form-select" id="ex-type">
+        <option>ランニング</option>
+        <option>ウォーキング</option>
+        <option>筋トレ</option>
+        <option>水泳</option>
+        <option>サイクリング</option>
+        <option>ヨガ</option>
+        <option>その他</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">時間（分）</label>
+      <input class="form-input" id="ex-duration" type="number" placeholder="30">
+    </div>
+    <div class="form-group">
+      <label class="form-label">消費カロリー（kcal）</label>
+      <input class="form-input" id="ex-cal" type="number" placeholder="200">
+    </div>
+    <button class="btn btn-green" onclick="saveExercise()">記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">今日の運動</span>
+    </div>
+    <div id="exercise-log"><div class="empty-state">まだ記録がありません</div></div>
+  </div>
+</div>
+
+<!-- MEAL -->
+<div class="section" id="page-meal">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">食事を記録</span>
+      <span class="card-icon">🍱</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タイミング</label>
+      <select class="form-select" id="meal-timing">
+        <option>朝食</option>
+        <option>昼食</option>
+        <option>夕食</option>
+        <option>間食</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">食事の内容</label>
+      <input class="form-input" id="meal-name" type="text" placeholder="例：サラダチキン、ご飯">
+    </div>
+    <div class="form-group">
+      <label class="form-label">カロリー（kcal）</label>
+      <input class="form-input" id="meal-cal" type="number" placeholder="500">
+    </div>
+    <button class="btn btn-blue" onclick="saveMeal()">記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">今日の食事</span>
+      <span style="font-size:13px; font-weight:600;">合計: <span id="total-cal">0</span> kcal</span>
+    </div>
+    <div id="meal-log"><div class="empty-state">まだ記録がありません</div></div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="section" id="page-body">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">体重・体型を記録</span>
+      <span class="card-icon">📊</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">体重（kg）</label>
+      <input class="form-input" id="weight-input" type="number" step="0.1" placeholder="65.0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">体脂肪率（%）※任意</label>
+      <input class="form-input" id="fat-input" type="number" step="0.1" placeholder="20.0">
+    </div>
+    <button class="btn btn-pink" onclick="saveBody()">記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">記録履歴</span>
+    </div>
+    <div id="body-log"><div class="empty-state">まだ記録がありません</div></div>
+  </div>
+</div>
+
+<!-- SLEEP -->
+<div class="section" id="page-sleep">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">睡眠を記録</span>
+      <span class="card-icon">🌙</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">就寝時間</label>
+      <input class="form-input" id="sleep-start" type="time" value="23:00">
+    </div>
+    <div class="form-group">
+      <label class="form-label">起床時間</label>
+      <input class="form-input" id="sleep-end" type="time" value="07:00">
+    </div>
+    <div class="form-group">
+      <label class="form-label">睡眠の質</label>
+      <select class="form-select" id="sleep-quality">
+        <option>😴 ぐっすり</option>
+        <option>😐 普通</option>
+        <option>😫 浅かった</option>
+      </select>
+    </div>
+    <button class="btn btn-orange" onclick="saveSleep()">記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">睡眠履歴</span>
+    </div>
+    <div id="sleep-log"><div class="empty-state">まだ記録がありません</div></div>
+  </div>
+</div>
+
+<script>
+  // State
+  const state = {
+    exercises: [],
+    meals: [],
+    body: [],
+    sleep: [],
+    steps: 0,
+  };
+
+  // Today date
+  const now = new Date();
+  document.getElementById('todayDate').textContent = `${now.getMonth()+1}月${now.getDate()}日`;
+
+  // Navigation
+  function showPage(page, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Toast
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // Steps
+  function saveSteps() {
+    const v = parseInt(document.getElementById('steps-input').value) || 0;
+    state.steps = v;
+    document.getElementById('steps-display').textContent = v.toLocaleString();
+    document.getElementById('steps-progress').style.width = Math.min(v / 10000 * 100, 100) + '%';
+    document.getElementById('steps-input').value = '';
+    showToast('歩数を記録しました！');
+  }
+
+  // Exercise
+  function saveExercise() {
+    const type = document.getElementById('ex-type').value;
+    const dur = document.getElementById('ex-duration').value;
+    const cal = document.getElementById('ex-cal').value;
+    if (!dur) return;
+    state.exercises.push({ type, dur, cal: cal || 0, time: new Date().toLocaleTimeString('ja', {hour:'2-digit', minute:'2-digit'}) });
+    renderExercise();
+    updateHome();
+    document.getElementById('ex-duration').value = '';
+    document.getElementById('ex-cal').value = '';
+    showToast('運動を記録しました！');
+  }
+
+  function renderExercise() {
+    const el = document.getElementById('exercise-log');
+    if (!state.exercises.length) { el.innerHTML = '<div class="empty-state">まだ記録がありません</div>'; return; }
+    el.innerHTML = state.exercises.map(e => `
+      <div class="log-item">
+        <div>
+          <div class="log-name">${e.type}</div>
+          <div class="log-detail">${e.time}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="log-value" style="color:var(--accent)">${e.dur}分</div>
+          <div class="log-detail">${e.cal} kcal</div>
+        </div>
+      </div>`).join('');
+  }
+
+  // Meal
+  function saveMeal() {
+    const timing = document.getElementById('meal-timing').value;
+    const name = document.getElementById('meal-name').value;
+    const cal = parseInt(document.getElementById('meal-cal').value) || 0;
+    if (!name) return;
+    state.meals.push({ timing, name, cal, time: new Date().toLocaleTimeString('ja', {hour:'2-digit', minute:'2-digit'}) });
+    renderMeal();
+    updateHome();
+    document.getElementById('meal-name').value = '';
+    document.getElementById('meal-cal').value = '';
+    showToast('食事を記録しました！');
+  }
+
+  function renderMeal() {
+    const el = document.getElementById('meal-log');
+    if (!state.meals.length) { el.innerHTML = '<div class="empty-state">まだ記録がありません</div>'; return; }
+    const total = state.meals.reduce((s, m) => s + m.cal, 0);
+    document.getElementById('total-cal').textContent = total;
+    el.innerHTML = state.meals.map(m => `
+      <div class="log-item">
+        <div>
+          <div class="log-name">${m.timing}：${m.name}</div>
+          <div class="log-detail">${m.time}</div>
+        </div>
+        <div class="log-value" style="color:var(--accent2)">${m.cal} kcal</div>
+      </div>`).join('');
+  }
+
+  // Body
+  function saveBody() {
+    const weight = document.getElementById('weight-input').value;
+    const fat = document.getElementById('fat-input').value;
+    if (!weight) return;
+    const today = `${now.getMonth()+1}/${now.getDate()}`;
+    state.body.push({ weight, fat, date: today });
+    renderBody();
+    updateHome();
+    document.getElementById('weight-input').value = '';
+    document.getElementById('fat-input').value = '';
+    showToast('体重を記録しました！');
+  }
+
+  function renderBody() {
+    const el = document.getElementById('body-log');
+    if (!state.body.length) { el.innerHTML = '<div class="empty-state">まだ記録がありません</div>'; return; }
+    el.innerHTML = state.body.map(b => `
+      <div class="log-item">
+        <div class="log-name">${b.date}</div>
+        <div style="text-align:right">
+          <div class="log-value" style="color:var(--accent3)">${b.weight} kg</div>
+          ${b.fat ? `<div class="log-detail">体脂肪 ${b.fat}%</div>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  // Sleep
+  function saveSleep() {
+    const start = document.getElementById('sleep-start').value;
+    const end = document.getElementById('sleep-end').value;
+    const quality = document.getElementById('sleep-quality').value;
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    let hours = ((eh * 60 + em) - (sh * 60 + sm) + 1440) % 1440 / 60;
+    hours = Math.round(hours * 10) / 10;
+    const today = `${now.getMonth()+1}/${now.getDate()}`;
+    state.sleep.push({ start, end, hours, quality, date: today });
+    renderSleep();
+    updateHome();
+    showToast('睡眠を記録しました！');
+  }
+
+  function renderSleep() {
+    const el = document.getElementById('sleep-log');
+    if (!state.sleep.length) { el.innerHTML = '<div class="empty-state">まだ記録がありません</div>'; return; }
+    el.innerHTML = state.sleep.map(s => `
+      <div class="log-item">
+        <div>
+          <div class="log-name">${s.date} ${s.quality}</div>
+          <div class="log-detail">${s.start} → ${s.end}</div>
+        </div>
+        <div class="log-value" style="color:var(--accent4)">${s.hours}時間</div>
+      </div>`).join('');
+  }
+
+  // Update home
+  function updateHome() {
+    document.getElementById('home-exercise').textContent = state.exercises.length;
+    const totalCal = state.meals.reduce((s, m) => s + m.cal, 0);
+    document.getElementById('home-cal').textContent = totalCal;
+    if (state.body.length) document.getElementById('home-weight').textContent = state.body[state.body.length-1].weight;
+    if (state.sleep.length) document.getElementById('home-sleep').textContent = state.sleep[state.sleep.length-1].hours;
+  }
+</script>
+</body>
+</html>
